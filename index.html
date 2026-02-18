@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Holonet Uplink — Star Wars News, Podcasts &amp; Feed Aggregator</title>
+    <meta name="description" content="Holonet Uplink aggregates Star Wars news, podcasts, and RSS feeds from dozens of galactic sources into a single real-time dashboard with filtering, search, and audio playback.">
+    <meta name="keywords" content="Star Wars, news aggregator, Star Wars podcasts, RSS feed reader, Star Wars news, Holonet, galactic news, Star Wars dashboard, feed aggregator">
+    <meta name="author" content="Chris Pirillo">
+    <link rel="canonical" href="https://pirillo.com/arcade/holonet-uplink.html">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Holonet Uplink — Star Wars News, Podcasts & Feed Aggregator">
+    <meta property="og:description" content="Real-time Star Wars news and podcast aggregator pulling from dozens of RSS feeds, with filtering, search, deduplication, and inline audio playback.">
+    <meta property="og:url" content="https://pirillo.com/arcade/holonet-uplink.html">
+    <meta property="og:image" content="https://pirillo.com/arcade/images/holonet-uplink.png">
+    <meta property="og:image:alt" content="Holonet Uplink interface showing Star Wars news feeds on a hyperspace background">
+    <meta property="og:site_name" content="Holonet Uplink">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Holonet Uplink — Star Wars News, Podcasts & Feed Aggregator">
+    <meta name="twitter:description" content="Real-time Star Wars news and podcast aggregator pulling from dozens of RSS feeds, with filtering, search, deduplication, and inline audio playback.">
+    <meta name="twitter:image" content="https://pirillo.com/arcade/images/holonet-uplink.png">
+    <meta name="twitter:image:alt" content="Holonet Uplink interface showing Star Wars news feeds on a hyperspace background">
+    <meta name="twitter:creator" content="@ChrisPirillo">
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Holonet Uplink",
+        "url": "https://pirillo.com/arcade/holonet-uplink.html",
+        "description": "Real-time Star Wars news and podcast aggregator pulling from dozens of RSS feeds, with filtering, search, deduplication, and inline audio playback.",
+        "applicationCategory": "EntertainmentApplication",
+        "operatingSystem": "Web",
+        "image": "https://pirillo.com/arcade/images/holonet-uplink.png",
+        "author": {
+            "@type": "Person",
+            "name": "Chris Pirillo",
+            "url": "https://chris.pirillo.com/"
+        },
+        "publisher": {
+            "@type": "Organization",
+            "name": "Pirillo.com",
+            "url": "https://pirillo.com/"
+        },
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        }
+    }
+    </script>
+
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1CQ4D3VQ3L"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-1CQ4D3VQ3L');
+    </script>
+
+    <!-- Preconnect to critical third-party origins -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <link rel="preconnect" href="https://api.rss2json.com" crossorigin>
+    <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
+    <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
+    <link rel="dns-prefetch" href="https://unpkg.com">
+    <link rel="dns-prefetch" href="https://api.rss2json.com">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest" onload="lucide.createIcons()"></script>
+    <style>
+        /* Hide scrollbar */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Star Wars Theme Colors */
+        :root {
+            --sw-yellow: #FFE81F;
+            --sw-black: #000000;
+            --sw-translucent: rgba(10, 10, 10, 0.95); /* Increased opacity for header readability */
+        }
+
+        /* Ensure transparent background so canvas shows through */
+        html, body {
+            background: #000000 !important;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        /* Hyperspace Canvas - The Void */
+        #hyperspace {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0; 
+            background-color: #000000;
+        }
+
+        /* Content Layer */
+        .content-layer {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Text Selection */
+        ::selection {
+            background-color: var(--sw-yellow);
+            color: black;
+        }
+        
+        .sw-border {
+            border-color: rgba(255, 232, 31, 0.3);
+        }
+        
+        .sw-text-yellow {
+            color: var(--sw-yellow);
+        }
+        
+        .sw-bg-translucent {
+            background-color: var(--sw-translucent);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Loading Animation Pulse */
+        @keyframes scanline {
+            0% { opacity: 0.2; text-shadow: 0 0 0 transparent; }
+            50% { opacity: 1; text-shadow: 0 0 10px #FFE81F; }
+            100% { opacity: 0.2; text-shadow: 0 0 0 transparent; }
+        }
+        .animate-scanline {
+            animation: scanline 1.5s infinite ease-in-out;
+        }
+        
+        /* Fade In Slide */
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .animate-fade-slide {
+            animation: fadeSlideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Horizontal Scroll Mask */
+        .fade-mask {
+            mask-image: linear-gradient(to right, black 0%, black 90%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to right, black 0%, black 90%, transparent 100%);
+            transition: -webkit-mask-image 0.3s ease, mask-image 0.3s ease;
+        }
+        .fade-mask.is-scrolled {
+            mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+        }
+        
+        /* Fixed Header Styles */
+        #fixed-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            background-color: var(--sw-translucent);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 232, 31, 0.3);
+        }
+
+        /* Audio Player Styling */
+        audio::-webkit-media-controls-panel {
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+        }
+        audio::-webkit-media-controls-current-time-display,
+        audio::-webkit-media-controls-time-remaining-display {
+            color: #FFE81F;
+        }
+
+        /* Accessibility */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased flex flex-col">
+
+    <!-- Hyperspace Background -->
+    <canvas id="hyperspace" width="1920" height="1080" aria-hidden="true"></canvas>
+
+    <!-- Sticky Header Wrapper (Using Fixed Positioning for robustness) -->
+    <nav id="fixed-header" aria-label="Primary navigation">
+        <!-- Top Bar -->
+        <header class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="border border-yellow-500/50 p-2 rounded relative overflow-hidden bg-black/50">
+                    <i data-lucide="cpu" class="w-5 h-5 text-yellow-400 relative z-10"></i>
+                    <div id="scanner-pulse" class="absolute inset-0 bg-yellow-400/20 animate-pulse hidden"></div>
+                </div>
+                <div class="hidden sm:block">
+                    <h1 class="text-xl font-bold text-white tracking-widest uppercase" style="text-shadow: 0 0 5px rgba(255, 232, 31, 0.5);">
+                        Holonet <span class="text-[#FFE81F]">Uplink</span>
+                    </h1>
+                    <p id="status-text" class="text-[10px] text-gray-400 flex items-center gap-1 uppercase tracking-widest">
+                        Secure Transmission
+                    </p>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="flex-1 max-w-xs relative group">
+                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 group-focus-within:text-[#FFE81F] transition-colors"></i>
+                <label for="search-input" class="sr-only">Filter databanks</label>
+                <input 
+                    type="text" 
+                    id="search-input"
+                    placeholder="Filter databanks..."
+                    class="w-full bg-black/80 border border-gray-700 rounded-none py-2 pl-10 pr-10 text-sm focus:outline-none focus:border-[#FFE81F] focus:ring-1 focus:ring-[#FFE81F]/50 transition-all text-white placeholder:text-gray-600"
+                >
+                <button id="clear-search" aria-label="Clear search" class="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-800 rounded-full transition-colors hidden">
+                    <i data-lucide="x" class="w-3 h-3 text-gray-400"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <a
+                    href="https://www.paypal.com/donate/?hosted_button_id=UMWCDWGVXVHZU"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center gap-1.5 px-3 h-[30px] border border-blue-500/40 bg-blue-900/20 hover:bg-blue-900/40 hover:border-blue-400/70 text-blue-400 text-xs uppercase tracking-wider transition-all rounded-sm"
+                    title="Support the Uplink"
+                >
+                    <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Donate</span>
+                </a>
+                <a
+                    href="https://patreon.com/ChrisPirillo"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center gap-1.5 px-2 h-[30px] border border-orange-700/40 bg-orange-900/20 hover:bg-orange-900/40 hover:border-orange-500/70 text-orange-500 text-xs uppercase tracking-wider transition-all rounded-sm"
+                    title="Support on Patreon"
+                >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M15.386.524c-4.764 0-8.64 3.876-8.64 8.64 0 4.75 3.876 8.613 8.64 8.613 4.75 0 8.614-3.864 8.614-8.613C24 4.4 20.136.524 15.386.524zM.003 23.537h4.22V.524H.003z"/></svg>
+                </a>
+                <button 
+                    onclick="toggleHelp()"
+                    class="p-2 transition-all hover:bg-yellow-900/20 text-gray-400 hover:text-[#FFE81F]"
+                    title="System Specs"
+                >
+                    <i data-lucide="help-circle" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Filters -->
+        <div id="filter-wrapper" class="max-w-5xl mx-auto transition-opacity duration-500 opacity-0 invisible pb-3">
+            <div class="flex items-center">
+                <!-- Mode toggle buttons: fixed, never scroll -->
+                <div id="mode-button-container" class="flex items-center gap-1 pl-4 pr-3 shrink-0">
+                    <!-- Mode buttons injected here -->
+                </div>
+                <!-- Source filter buttons: scroll under the mode buttons -->
+                <div id="scroll-mask-container" class="fade-mask flex-1 overflow-x-auto no-scrollbar">
+                    <div id="filter-container" class="flex gap-2 min-w-max items-center pr-6">
+                        <!-- Feed filters injected here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Bottom Fade -->
+        <div class="absolute bottom-[-24px] left-0 right-0 h-6 bg-gradient-to-b from-black/90 to-transparent pointer-events-none"></div>
+    </nav>
+
+    <!-- Main Content (Added padding-top to account for fixed header) -->
+    <main class="content-layer max-w-5xl mx-auto px-4 py-8 flex-1 w-full flex flex-col pt-[140px]">
+        
+        <!-- Status Bar (Error) -->
+        <div id="error-container" class="hidden mb-6 bg-red-900/20 border border-red-500/50 text-red-200 px-4 py-3 flex items-center gap-3 text-sm">
+            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-red-500"></i>
+            <span id="error-message"></span>
+        </div>
+
+        <!-- Loading State (Centered) -->
+        <div id="loading-state" class="flex-1 flex flex-col items-center justify-center min-h-[50vh] hidden">
+            <div class="text-[#FFE81F] text-2xl font-bold tracking-[0.2em] animate-scanline mb-4 text-center">
+                INCOMING TRANSMISSION
+            </div>
+            <div class="flex gap-2">
+                <div class="w-2 h-2 bg-[#FFE81F] rounded-full animate-bounce"></div>
+                <div class="w-2 h-2 bg-[#FFE81F] rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                <div class="w-2 h-2 bg-[#FFE81F] rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden text-center py-20">
+            <div class="inline-block p-4 rounded-full bg-gray-900/50 border border-gray-800 mb-4">
+                <i data-lucide="search" class="w-8 h-8 text-gray-600"></i>
+            </div>
+            <p id="empty-message" class="text-gray-500 font-mono uppercase">No activity detected in this sector.</p>
+        </div>
+
+        <!-- Story List -->
+        <div id="story-list" class="space-y-4">
+            <!-- Stories injected here -->
+        </div>
+
+    </main>
+
+    <!-- Help Modal -->
+    <div id="help-modal" role="dialog" aria-label="System information" class="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-black/95 border sw-border max-w-lg w-full p-8 relative shadow-[0_0_30px_rgba(255,232,31,0.1)]">
+            <button onclick="toggleHelp()" class="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="text-center mb-6">
+                <i data-lucide="cpu" class="w-12 h-12 text-[#FFE81F] mx-auto mb-4"></i>
+                <h2 class="text-2xl font-bold text-white uppercase tracking-widest mb-1">Holonet Uplink</h2>
+                <p class="text-xs font-mono text-gray-500">System Version 1138 // Secure Channel</p>
+            </div>
+
+            <div class="space-y-6 text-sm text-gray-300">
+                <p class="leading-relaxed border-l-2 border-[#FFE81F] pl-4">
+                    This uplink aggregates high-priority data streams from across the Star Wars galaxy over the past 30 days. Filter transmissions and intercept audio logs from sector informants. If you know of a feed I'm missing, let me know (<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="55363d273c2615253c273c39393a7b363a38">[email&#160;protected]</a>). 
+                </p>
+
+                <div class="grid gap-3">
+                    <a href="https://ctrlaltcreate.live/" target="_blank" class="flex items-center justify-between p-3 border border-gray-700 hover:border-[#FFE81F] hover:bg-yellow-900/10 transition-all group">
+                        <span class="font-bold group-hover:text-[#FFE81F] uppercase tracking-wide">Learn How to Make Apps</span>
+                        <i data-lucide="external-link" class="w-4 h-4 text-gray-500 group-hover:text-[#FFE81F]"></i>
+                    </a>
+                    <a href="https://pirillo.com/arcade/" target="_blank" class="flex items-center justify-between p-3 border border-gray-700 hover:border-[#FFE81F] hover:bg-yellow-900/10 transition-all group">
+                        <span class="font-bold group-hover:text-[#FFE81F] uppercase tracking-wide">See More of My Apps</span>
+                        <i data-lucide="grid" class="w-4 h-4 text-gray-500 group-hover:text-[#FFE81F]"></i>
+                    </a>
+                    <a href="https://chris.pirillo.com/" target="_blank" class="flex items-center justify-between p-3 border border-gray-700 hover:border-[#FFE81F] hover:bg-yellow-900/10 transition-all group">
+                        <span class="font-bold group-hover:text-[#FFE81F] uppercase tracking-wide">Follow Chris Pirillo</span>
+                        <i data-lucide="user-plus" class="w-4 h-4 text-gray-500 group-hover:text-[#FFE81F]"></i>
+                    </a>
+                </div>
+
+                <div class="text-center pt-4 border-t border-gray-800">
+                    <p class="text-xs text-gray-600 font-mono">PRESS <span class="border border-gray-700 px-1 rounded text-gray-400">ESC</span> TO CLOSE</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer class="content-layer max-w-5xl mx-auto px-4 py-8 text-center text-xs text-gray-600">
+    </footer>
+
+    <!-- Logic -->
+    <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+        // --- Configuration ---
+        const PROXY_URL = "https://api.rss2json.com/v1/api.json?api_key=sis0j1uonzjegvdsv0et8ztt9zgntzajixm1krgw&rss_url=";
+        const MAX_AGE_DAYS = 30;
+
+        // Cloudflare Worker CORS proxy — deploy worker from WORKER_CODE below
+        // Update this URL to your deployed worker after deploying to Cloudflare
+        const WORKER_URL = "https://shy-sound-10b1.chris-99e.workers.dev/";
+
+        // Amazon Affiliate Products — search URLs with partner tag (no API needed)
+        const AFFILIATE_TAG = "holonetuplink-20";
+        const AFFILIATE_INSERT_EVERY = 10; // Insert a product card every N stories
+        const AFFILIATE_PRODUCTS = [
+            { title: "Star Wars LEGO Sets", category: "Building & Construction", query: "Star+Wars+LEGO+sets", emoji: "🧱" },
+            { title: "Star Wars Action Figures", category: "Collectible Figures", query: "Star+Wars+action+figures", emoji: "⚔️" },
+            { title: "Star Wars Black Series", category: "Premium Collectibles", query: "Star+Wars+Black+Series+figures", emoji: "🎭" },
+            { title: "Star Wars Vintage Collection", category: "Retro Collectibles", query: "Star+Wars+Vintage+Collection", emoji: "📦" },
+            { title: "Star Wars Lightsabers", category: "Replica Weapons", query: "Star+Wars+lightsaber+replica", emoji: "✨" },
+            { title: "Star Wars Books & Novels", category: "Reading", query: "Star+Wars+novels+books+new", emoji: "📚" },
+            { title: "Star Wars Comics", category: "Comics & Graphic Novels", query: "Star+Wars+comics+Marvel", emoji: "💥" },
+            { title: "Star Wars Funko Pop", category: "Vinyl Figures", query: "Star+Wars+Funko+Pop", emoji: "🎪" },
+            { title: "Star Wars Clothing & Apparel", category: "Fashion", query: "Star+Wars+clothing+shirt", emoji: "👕" },
+            { title: "Star Wars Blu-ray & 4K", category: "Movies & Shows", query: "Star+Wars+Blu-ray+4K", emoji: "🎬" },
+            { title: "Star Wars Video Games", category: "Gaming", query: "Star+Wars+video+games", emoji: "🎮" },
+            { title: "Star Wars Board Games & Puzzles", category: "Tabletop", query: "Star+Wars+board+game+puzzle", emoji: "🎲" },
+            { title: "Star Wars Home Decor", category: "Home & Living", query: "Star+Wars+home+decor+wall+art", emoji: "🏠" },
+            { title: "Star Wars Kitchen & Drinkware", category: "Kitchen", query: "Star+Wars+mug+kitchen+accessories", emoji: "☕" },
+            { title: "Star Wars Mandalorian Merch", category: "The Mandalorian", query: "Mandalorian+merchandise+Grogu", emoji: "🪖" },
+            { title: "Star Wars Posters & Art Prints", category: "Wall Art", query: "Star+Wars+poster+art+print", emoji: "🖼️" },
+            { title: "Star Wars Backpacks & Bags", category: "Accessories", query: "Star+Wars+backpack+bag+Loungefly", emoji: "🎒" },
+            { title: "Star Wars Toys for Kids", category: "Kids & Family", query: "Star+Wars+toys+kids", emoji: "🧸" },
+            { title: "Star Wars Model Kits", category: "Hobby & Models", query: "Star+Wars+model+kit+Bandai", emoji: "🚀" },
+            { title: "Star Wars Costumes & Cosplay", category: "Dress Up", query: "Star+Wars+costume+cosplay+adult", emoji: "🎃" },
+            { title: "Star Wars Electronics & Tech", category: "Tech & Gadgets", query: "Star+Wars+electronics+gadget+speaker", emoji: "🔊" },
+            { title: "Star Wars Jewelry & Accessories", category: "Jewelry", query: "Star+Wars+jewelry+necklace+ring", emoji: "💍" },
+            { title: "Star Wars Pet Accessories", category: "For Your Pets", query: "Star+Wars+dog+cat+pet+toy", emoji: "🐕" },
+            { title: "Star Wars Calendars & Planners", category: "Stationery", query: "Star+Wars+calendar+planner+2026", emoji: "📅" },
+            { title: "Star Wars Bedding & Blankets", category: "Bedroom", query: "Star+Wars+bedding+blanket+throw", emoji: "🛏️" },
+        ].map(p => ({
+            ...p,
+            url: `https://www.amazon.com/s?k=${p.query}&tag=${AFFILIATE_TAG}`,
+        }));
+
+        // Parse raw RSS/Atom XML into item objects matching rss2json's shape
+        function parseRSSXML(xmlText, feedName, feedUrl, isPodcast) {
+            try {
+                const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+                const isAtom = !!doc.querySelector('feed > entry');
+                const entries = Array.from(doc.querySelectorAll(isAtom ? 'entry' : 'item'));
+                return entries.map(el => {
+                    const txt = tag => el.querySelector(tag)?.textContent?.trim() || '';
+                    const attr = (tag, a) => el.querySelector(tag)?.getAttribute(a) || '';
+                    // Use getElementsByTagName for namespaced elements (media:thumbnail etc)
+                    const nsel = (ns, tag) => {
+                        const els = el.getElementsByTagNameNS('*', tag);
+                        return els.length ? els[0] : null;
+                    };
+                    let link = '';
+                    if (isAtom) {
+                        // Atom: <link> has no text content; URL is always in href attribute
+                        // Prefer rel="alternate" (the article permalink), fall back to first <link>
+                        const altLink = el.querySelector('link[rel="alternate"]');
+                        link = altLink?.getAttribute('href') || attr('link', 'href');
+                    } else {
+                        // RSS: <link> text content is the URL
+                        link = txt('link') || attr('link', 'href');
+                    }
+                    // Resolve relative URLs against the feed's origin so they don't resolve against pirillo.com
+                    if (link && !link.startsWith('http')) {
+                        try { link = new URL(link, feedUrl).href; } catch(e) {}
+                    }
+                    const encUrl = attr('enclosure', 'url');
+                    const encType = attr('enclosure', 'type');
+                    // Safe namespace-aware thumbnail lookup
+                    let thumbnail = nsel('*', 'thumbnail')?.getAttribute('url') || nsel('*', 'content')?.getAttribute('url') || '';
+                    const desc = txt('description') || txt('summary') || txt('content');
+                    if (!thumbnail) { const m = desc.match(/<img[^>]+src=["']([^"']+)["']/i); if (m) thumbnail = m[1]; }
+                    return {
+                        title: txt('title'),
+                        link,
+                        pubDate: txt('pubDate') || txt('published') || txt('updated') || txt('dc\:date') || txt('date') || '',
+                        description: desc,
+                        thumbnail,
+                        enclosure: encUrl ? { link: encUrl, type: encType } : [],
+                        sourceName: feedName,
+                        sourceUrl: feedUrl,
+                        isPodcast
+                    };
+                }).filter(i => i.title && i.link);
+            } catch(e) { console.warn('XML parse error', feedName, e); return []; }
+        }
+
+        // Fallback: fetch via Cloudflare Worker proxy, parse XML client-side
+        async function fetchViaProxy(feed, isPodcast, thirtyDaysAgo) {
+            try {
+                const res = await fetch(WORKER_URL + '?url=' + encodeURIComponent(feed.url), { signal: AbortSignal.timeout(12000) });
+                if (!res.ok) { console.warn(`Worker proxy failed [${feed.name}]: HTTP ${res.status}`); return []; }
+                const text = await res.text();
+                if (!text || text.trim()[0] !== '<') { console.warn(`Worker proxy bad response [${feed.name}]`); return []; }
+                const items = parseRSSXML(text, feed.name, feed.url, isPodcast);
+                const recent = items.filter(i => parseDate(i.pubDate) >= thirtyDaysAgo);
+                if (recent.length > 0) console.log(`Worker proxy succeeded [${feed.name}]: ${recent.length} items`);
+                return recent;
+            } catch(e) {
+                console.warn(`Worker proxy error [${feed.name}]:`, e.message);
+                return [];
+            }
+        }
+
+        // Curated List of Active/Semi-Active Feeds
+        const NEWS_FEEDS = [
+            { name: 'Daps Magic (GE)', url: 'https://dapsmagic.com/category/parks/disneyland-resort/star-wars-galaxys-edge/feed/' },
+            { name: 'Mousesteps (GE)', url: 'https://mousesteps.com/tag/star-wars-galaxys-edge/feed/' },
+            { name: 'The Kessel Runway (Fashion)', url: 'http://www.thekesselrunway.com/feed/' },
+            { name: 'Geeks Who Eat (SW Food)', url: 'https://2geekswhoeat.com/tag/star-wars/feed/' },
+                        { name: 'The Wookiee Gunner', url: 'https://thewookieegunner.com/feed/' },
+            { name: 'Fangirl Blog', url: 'https://fangirlblog.com/category/starwars/feed/' },
+            { name: 'Anakin and His Angel', url: 'https://anakinandhisangel.blogspot.com/feeds/posts/default?alt=rss' },
+            { name: 'My Star Wars Thoughts', url: 'https://mystarwarsthoughts.com/feed' },
+            { name: 'Star Wars Aficionado', url: 'https://starwarsaficionado.blogspot.com/feeds/posts/default' },
+            { name: 'Coffee With Kenobi', url: 'https://www.coffeewithkenobi.com/feed/' },
+            { name: 'Naboo News', url: 'https://www.naboonews.com/feed/' },
+            { name: 'Skytalkers', url: 'https://skytalkers.com/feed/' },
+            { name: 'Fangirls Going Rogue', url: 'https://fangirlsgoingrogue.com/feed/' },
+            { name: 'The Star Wars Report', url: 'http://feeds.feedburner.com/starwarsreport_podcast' },
+            { name: 'StarWars.com', url: 'https://www.starwars.com/news/feed' }, 
+            { name: 'Star Wars News Net', url: 'https://www.starwarsnewsnet.com/feed' },
+            { name: 'Jedi News', url: 'https://jedinewsnetwork.libsyn.com/rss' },
+            { name: 'ComicBook.com (SW)', url: 'https://comicbook.com/category/starwars/feed/' },
+            { name: 'SWNN', url: 'https://feeds.feedburner.com/blogspot/cImJr' },
+            { name: 'Yakface Forums', url: 'https://yakfaceforums.com/main/feed' },
+            { name: 'Jedi Temple Archives', url: 'https://jeditemplearchives.com/feed' },
+            { name: 'Jedi Business', url: 'https://jedibusiness.com/feed' },
+            { name: 'Toyark', url: 'https://news.toyark.com/category/star-wars-toy-news/feed' },
+            { name: 'Figure of the Day', url: 'http://figureoftheday.blogspot.com/feeds/posts/default?alt=rss' },
+            { name: 'Rebelscum', url: 'https://www.rebelscum.com/rss/rebelscum.rss' },
+            { name: '4LOM to Zuckuss', url: 'http://from4-lomtozuckuss.com/feed/' },
+            { name: 'SW Collectors Archive', url: 'http://blog.theswca.com/feeds/posts/default?alt=rss' },
+            { name: 'SW Splash Page (Comics)', url: 'https://www.spreaker.com/show/3523617/episodes/feed' },
+            { name: 'SW Comic Collector', url: 'http://swcomiccollector.blogspot.com/feeds/posts/default?alt=rss' },
+            { name: 'WDW News Today (SW)', url: 'https://wdwnt.com/tag/star-wars/feed/' },
+            { name: 'Star Wars Game Outpost', url: 'https://swgameoutpost.com/feed/' }, 
+            { name: 'Bespin Bulletin', url: 'https://bespinbulletin.com/feed/' }, 
+            { name: 'State of the Old Republic', url: 'https://rss.buzzsprout.com/63927.rss' },
+            { name: 'Generation Star Wars', url: 'https://www.generationstarwars.com/feeds/posts/default?alt=rss' },
+            { name: 'The Holo Files', url: 'https://theholofiles.com/feed/' }
+        ];
+
+        const PODCAST_FEEDS = [
+            { name: 'Jedi News Podcast', url: 'https://jedinewsnetwork.libsyn.com/rss' },
+            { name: 'Working Class Nerds', url: 'https://feeds.buzzsprout.com/139208.rss' }, 
+            { name: 'Otinicast', url: 'https://otinicast.com/feed/podcast/' }, 
+            { name: 'Padawan Unlimited', url: 'https://media.rss.com/padawanunlimited/feed.xml' }, 
+            { name: 'Ice Cave Radio', url: 'https://feed.podbean.com/icecaveradio/feed.xml' }, 
+            { name: 'Kessel Run to Defeat', url: 'https://feed.podbean.com/ktod/feed.xml' },
+            { name: 'Star Wars Sessions', url: 'https://feeds.acast.com/public/shows/631b8393127e010016fc1f66' }, 
+            { name: 'SW Underworld', url: 'https://thestarwarsunderworld.podbean.com/feed.xml' },
+            { name: 'SW 7x7', url: 'https://sw7x7.libsyn.com/rss' },
+            { name: 'Full of Sith', url: 'https://fullofsith.libsyn.com/rss' },
+            { name: 'Resistance Broadcast', url: 'https://omny.fm/shows/the-resistance-broadcast/playlists/podcast.rss' }, 
+            { name: 'Fangirls Going Rogue', url: 'https://fangirlsgoingrogue.libsyn.com/rss' },
+            { name: 'ForceCenter', url: 'https://feeds.libsyn.com/57486/rss' },
+            { name: 'Star Wars Explained', url: 'https://feeds.megaphone.fm/SBP1768354909' },
+            { name: 'Skytalkers', url: 'https://skytalkers.libsyn.com/rss' },
+            { name: 'What the Force?', url: 'https://whattheforce.libsyn.com/rss' },
+            { name: 'Star Wars Minute', url: 'https://rss.art19.com/star-wars-minute' },
+            { name: 'Blast Points', url: 'https://feeds.soundcloud.com/users/soundcloud:users:197673284/sounds.rss' },
+            { name: 'Talking Bay 94', url: 'https://talkingbay94.libsyn.com/rss' },
+            { name: 'A More Civilized Age', url: 'https://amorecivilizedage.libsyn.com/rss' },
+            { name: 'Children of the Watch', url: 'https://feeds.megaphone.fm/childrenofthewatch' }, 
+            { name: 'Kessel Run Transmissions', url: 'https://www.spreaker.com/show/2953075/episodes/feed' },
+            { name: 'Coffee with Kenobi (Podcast)', url: 'https://www.spreaker.com/show/3271982/episodes/feed' },
+            { name: 'Sith Council', url: 'https://feed.podbean.com/TheSithCouncilwithKristianHarloff/feed.xml' }, 
+            { name: 'Steele Wars', url: 'https://feeds.acast.com/public/shows/6d969aa5-8ed7-4683-88f6-d9dce2d9b226' }, 
+            { name: 'Bantha Milk', url: 'https://feeds.megaphone.fm/banthamilk' }, 
+            { name: 'Cantina Cast', url: 'https://feeds.blubrry.com/feeds/3739759.xml' },
+            { name: 'Notorious Scoundrels', url: 'https://media.rss.com/notoriousscoundrels/feed.xml' },
+            { name: 'Fifth Trooper', url: 'https://thefifthtrooper.libsyn.com/rss' },
+            { name: 'YAXP (X-Wing)', url: 'https://yaxp.libsyn.com/rss' },
+            { name: 'Sith Takers (X-Wing)', url: 'https://feed.podbean.com/sithtakers/feed.xml' }, 
+            { name: 'Around the Galaxy', url: 'https://feed.podbean.com/aroundthegalaxy/feed.xml' },
+            { name: 'SW Collector', url: 'https://thestarwarscollector.com/feed/podcast' },
+            { name: 'Galaxy of Toys', url: 'https://feed.podbean.com/galaxyoftoys/feed.xml' }, 
+            { name: 'SW Prototypes', url: 'https://swprototypes.libsyn.com/rss' },
+            { name: 'Redemption', url: 'https://redemption.libsyn.com/rss' },
+            { name: 'Silhouette Zero', url: 'https://silzero.libsyn.com/rss' },
+            { name: 'Tapcaf Transmissions', url: 'https://feed.podbean.com/tapcaftransmissions/feed.xml' }, 
+             
+            { name: 'Jammed Transmissions', url: 'https://feed.podbean.com/jammedtransmissions/feed.xml' }, 
+            { name: 'The Wampa\'s Lair', url: 'http://feeds.feedburner.com/wampaslair' }, 
+            { name: 'Star Wars Stuff Podcast', url: 'https://feeds.libsyn.com/138622/rss' }, 
+             
+             
+            { name: 'Inside the Tauntaun', url: 'https://feeds.soundcloud.com/users/soundcloud:users:253722956/sounds.rss' },
+            { name: 'Campaign: Skyjacks', url: 'http://feone.libsyn.com/rss' }, 
+            { name: 'Force Material', url: 'https://www.forcematerial.com/podcast?format=rss' }, 
+            { name: 'Friends of the Force', url: 'https://anchor.fm/s/babffbc/podcast/rss' }, 
+             
+            { name: 'Broaxium', url: 'https://anchor.fm/s/e0dcb28/podcast/rss' }, 
+            { name: 'Galactic Figure Talk', url: 'https://anchor.fm/s/f23fb70c/podcast/rss' }, 
+            { name: 'Star Wars Spelt Out', url: 'https://feed.podbean.com/starwarsspeltout/feed.xml' },
+            { name: 'Libsyn 578615', url: 'https://feeds.libsyn.com/578615/rss' },
+            { name: 'Black Series Cantina', url: 'https://feed.podbean.com/blackseriescantina/feed.xml' }
+        ];
+
+
+        // --- Helpers ---
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // --- Hyperspace Animation ---
+        function initHyperspace() {
+            const canvas = document.getElementById('hyperspace');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            let width, height, cx, cy;
+            const stars = [];
+            const numStars = 800;
+            const speed = 5; 
+            
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                cx = width / 2;
+                cy = height / 2;
+            }
+            
+            class Star {
+                constructor() { this.init(true); }
+                init(firstRun) {
+                    this.x = (Math.random() - 0.5) * width * 2;
+                    this.y = (Math.random() - 0.5) * height * 2;
+                    this.z = firstRun ? Math.random() * width : width + Math.random() * width; 
+                    this.size = Math.random() * 2;
+                }
+                update() {
+                    this.z -= speed;
+                    if (this.z <= 1) this.init(false);
+                }
+                draw() {
+                    const focalLength = width < 600 ? 300 : 600; 
+                    let x = (this.x / this.z) * focalLength + cx;
+                    let y = (this.y / this.z) * focalLength + cy;
+                    let prevZ = this.z + (speed * 0.5); 
+                    let prevX = (this.x / prevZ) * focalLength + cx;
+                    let prevY = (this.y / prevZ) * focalLength + cy;
+                    if (x < 0 || x > width || y < 0 || y > height) {
+                        if(this.z < width * 0.1) this.init(false);
+                        return;
+                    }
+                    const opacity = Math.min(1, (1 - this.z / width) + 0.2); 
+                    const size = Math.max(0.1, (1 - this.z / width) * 3);
+                    ctx.beginPath();
+                    ctx.lineWidth = size;
+                    ctx.lineCap = 'round';
+                    ctx.strokeStyle = `rgba(220, 240, 255, ${opacity})`;
+                    ctx.moveTo(prevX, prevY);
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                }
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+            for (let i = 0; i < numStars; i++) stars.push(new Star());
+            function animate() {
+                ctx.fillStyle = "#000000";
+                ctx.fillRect(0, 0, width, height);
+                stars.forEach(star => { star.update(); star.draw(); });
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        // --- State ---
+        const state = {
+            stories: [],            // unified: news + podcasts together
+            podcastsLoaded: false, 
+            podcastViewMode: 'all',  // default to 'all' since everything loads intermixed
+            activeFeeds: new Set(),
+            loading: true,
+            analyzing: false,
+            error: null,
+            searchQuery: '',
+            selectedFeed: 'all',
+            shuffledFeedList: [],
+            affiliateProducts: []   // Amazon PA API products
+        };
+
+        // --- Core Logic ---
+        function cleanText(html) {
+            if (!html) return "";
+            try { return new DOMParser().parseFromString(html, 'text/html').body.textContent || ""; } 
+            catch (e) { return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); }
+        }
+
+        function calculateSimilarity(item1, item2) {
+            const text1 = `${item1.title} ${cleanText(item1.description)}`.toLowerCase();
+            const text2 = `${item2.title} ${cleanText(item2.description)}`.toLowerCase();
+            const set1 = new Set(text1.split(/[\s\W]+/).filter(w => w.length > 4));
+            const set2 = new Set(text2.split(/[\s\W]+/).filter(w => w.length > 4));
+            if (set1.size === 0 || set2.size === 0) return 0;
+            const intersection = new Set([...set1].filter(x => set2.has(x)));
+            const union = new Set([...set1, ...set2]);
+            return intersection.size / union.size;
+        }
+
+        function parseDate(dateString) {
+            if (!dateString) return new Date();
+            let date = new Date(dateString);
+            if (!isNaN(date.getTime())) return date;
+            if (typeof dateString === 'string') {
+                let isoString = dateString.replace(' ', 'T');
+                if (!isoString.includes('Z') && !isoString.includes('+')) isoString += 'Z';
+                date = new Date(isoString);
+                if (!isNaN(date.getTime())) return date;
+            }
+            return new Date(); 
+        }
+
+        function getRelativeTime(date) {
+            const now = new Date();
+            const d = parseDate(date);
+            const diffMs = now - d;
+            const diffSec = Math.floor(diffMs / 1000);
+            const diffMin = Math.floor(diffSec / 60);
+            const diffHour = Math.floor(diffMin / 60);
+            const diffDay = Math.floor(diffHour / 24);
+            if (diffSec < 60) return "Just now";
+            if (diffMin < 60) return `${diffMin}m ago`;
+            if (diffHour < 24) return `${diffHour}h ago`;
+            if (diffDay === 1) return "Yesterday";
+            if (diffDay < 7) return `${diffDay}d ago`;
+            return d.toLocaleDateString();
+        }
+
+        function generateStableId(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = ((hash << 5) - hash) + str.charCodeAt(i);
+                hash = hash & hash;
+            }
+            return 'story_' + Math.abs(hash).toString(36);
+        }
+
+        // --- Fetching ---
+        async function fetchFeed(feed, isPodcast, thirtyDaysAgo, cacheBuster) {
+            try {
+                const res = await fetch(`${PROXY_URL}${encodeURIComponent(feed.url)}${cacheBuster}`);
+                const data = await res.json();
+                if (data.status === 'ok' && data.items) {
+                    const recent = data.items.filter(i => parseDate(i.pubDate) >= thirtyDaysAgo);
+                    if (recent.length > 0) return recent.map(i => ({ ...i, sourceName: feed.name, sourceUrl: feed.url, isPodcast }));
+                } else {
+                    const msg = data.message || data.status || '';
+                    console.warn(`rss2json failed [${feed.name}]: ${msg} — trying CORS fallback`);
+                    return await fetchViaProxy(feed, isPodcast, thirtyDaysAgo);
+                }
+            } catch(e) {
+                console.warn(`rss2json error [${feed.name}]: ${e.message} — trying CORS fallback`);
+                return await fetchViaProxy(feed, isPodcast, thirtyDaysAgo);
+            }
+            return [];
+        }
+
+        async function fetchAllFeeds() {
+            updateState({ loading: true, error: null, analyzing: false });
+            const allArticles = [];
+            const freshFeeds = new Set();
+            const thirtyDaysAgo = new Date(Date.now() - (MAX_AGE_DAYS * 24 * 60 * 60 * 1000));
+            const cacheBuster = `&_t=${Date.now()}`;
+            let rendered = false;
+
+            // Combine and shuffle news + podcast feeds so they load intermixed
+            const ALL_FEEDS = shuffleArray([
+                ...NEWS_FEEDS.map(f => ({ ...f, isPodcast: false })),
+                ...PODCAST_FEEDS.map(f => ({ ...f, isPodcast: true }))
+            ]);
+
+            function scheduleUpdate() {
+                clearTimeout(fetchAllFeeds._timer);
+                const hasPodcast = allArticles.some(a => a.isPodcast);
+                if (!rendered) {
+                    rendered = true;
+                    updateState({
+                        stories: processArticles([...allArticles]),
+                        loading: false, analyzing: false,
+                        activeFeeds: new Set(freshFeeds),
+                        shuffledFeedList: shuffleArray(Array.from(freshFeeds)),
+                        podcastsLoaded: hasPodcast
+                    });
+                } else {
+                    fetchAllFeeds._timer = setTimeout(() => {
+                        updateState({
+                            stories: processArticles([...allArticles]),
+                            activeFeeds: new Set(freshFeeds),
+                            shuffledFeedList: shuffleArray(Array.from(freshFeeds)),
+                            podcastsLoaded: hasPodcast
+                        });
+                    }, 300);
+                }
+            }
+
+            try {
+                const promises = ALL_FEEDS.map(feed =>
+                    fetchFeed(feed, feed.isPodcast, thirtyDaysAgo, cacheBuster).then(items => {
+                        if (items.length > 0) {
+                            freshFeeds.add(feed.name);
+                            allArticles.push(...items);
+                            scheduleUpdate();
+                        }
+                    })
+                );
+
+                await Promise.race([
+                    Promise.allSettled(promises),
+                    new Promise(r => setTimeout(r, 20000)) // 20s overall timeout
+                ]);
+                clearTimeout(fetchAllFeeds._timer);
+                if (allArticles.length === 0) throw new Error("No transmissions detected.");
+                updateState({
+                    stories: processArticles([...allArticles]),
+                    loading: false, analyzing: false,
+                    activeFeeds: new Set(freshFeeds),
+                    shuffledFeedList: shuffleArray(Array.from(freshFeeds)),
+                    podcastsLoaded: allArticles.some(a => a.isPodcast)
+                });
+            } catch (err) {
+                console.error(err);
+                updateState({ stories: [], loading: false, analyzing: false, error: err.message || "Comms blackout." });
+            }
+        }
+        function loadAffiliateProducts() {
+            state.affiliateProducts = shuffleArray([...AFFILIATE_PRODUCTS]);
+            renderFilters();
+            renderStories();
+        }
+        function toggleMode() {
+            // Cycle: All -> News -> Podcasts -> Products -> All
+            let nextMode = 'all';
+            if (state.podcastViewMode === 'all') nextMode = 'news';
+            else if (state.podcastViewMode === 'news') nextMode = 'podcasts';
+            else if (state.podcastViewMode === 'podcasts') nextMode = 'products';
+            else nextMode = 'all';
+            
+            updateState({ podcastViewMode: nextMode, selectedFeed: 'all' }); // Reset feed filter on mode switch
+            renderFilters(); 
+            renderStories(); 
+        }
+
+        function processArticles(articles) {
+            const processedStories = [];
+            const usedIndices = new Set();
+            articles.sort((a, b) => parseDate(b.pubDate) - parseDate(a.pubDate));
+
+            for (let i = 0; i < articles.length; i++) {
+                if (usedIndices.has(i)) continue;
+
+                const mainArticle = articles[i];
+                const stableId = generateStableId(mainArticle.link || mainArticle.title);
+                let audioUrl = null;
+                if (mainArticle.enclosure && mainArticle.enclosure.link) {
+                     const l = mainArticle.enclosure.link.toLowerCase();
+                     if(l.endsWith('.mp3') || l.endsWith('.m4a') || l.endsWith('.wav') || (mainArticle.enclosure.type && mainArticle.enclosure.type.startsWith('audio'))) {
+                         audioUrl = mainArticle.enclosure.link;
+                     }
+                }
+                let thumbnail = mainArticle.thumbnail || mainArticle.enclosure?.link;
+                if (thumbnail === audioUrl) thumbnail = null;
+
+                const currentStory = {
+                    id: stableId,
+                    title: cleanText(mainArticle.title),
+                    pubDate: mainArticle.pubDate,
+                    link: mainArticle.link,
+                    thumbnail: thumbnail,
+                    audioUrl: audioUrl,
+                    summary: cleanText(mainArticle.description).substring(0, 180) + '...',
+                    sources: [{ name: mainArticle.sourceName, url: mainArticle.link }],
+                    isPodcast: mainArticle.isPodcast
+                };
+                usedIndices.add(i);
+
+                // Deduping
+                for (let j = i + 1; j < articles.length; j++) {
+                    if (usedIndices.has(j)) continue;
+                    const comp = articles[j];
+                    if (Math.abs(parseDate(mainArticle.pubDate) - parseDate(comp.pubDate)) / 36e5 > 48) continue; 
+                    if (calculateSimilarity(mainArticle, comp) > 0.21) {
+                        if (!currentStory.sources.find(s => s.name === comp.sourceName)) {
+                            currentStory.sources.push({ name: comp.sourceName, url: comp.link });
+                        }
+                        usedIndices.add(j);
+                    }
+                }
+                processedStories.push(currentStory);
+            }
+            return processedStories;
+        }
+
+        function toggleHelp() {
+            const modal = document.getElementById('help-modal');
+            modal.classList.toggle('hidden');
+        }
+
+        function playAudio(id, url) {
+            const container = document.getElementById(`audio-container-${id}`);
+            if(container) {
+                container.innerHTML = `<div class="mt-2 p-2 bg-black/40 border border-gray-700 rounded-sm"><audio controls autoplay class="w-full h-8" src="${url}"></audio></div>`;
+            }
+        }
+
+        // --- Rendering ---
+        function updateState(newState) {
+            Object.assign(state, newState);
+            render();
+        }
+
+        function render() {
+            const scannerPulse = document.getElementById('scanner-pulse');
+            const statusText = document.getElementById('status-text');
+            if (state.analyzing) {
+                scannerPulse?.classList.remove('hidden');
+                if(statusText) statusText.innerText = "Scanning Sector...";
+            } else {
+                scannerPulse?.classList.add('hidden');
+                if(statusText) statusText.innerText = "Secure Transmission";
+            }
+            
+            const errEl = document.getElementById('error-container');
+            if (state.error) {
+                errEl.classList.remove('hidden');
+                document.getElementById('error-message').innerText = state.error;
+            } else {
+                errEl.classList.add('hidden');
+            }
+
+            if(document.getElementById('search-input').value) document.getElementById('clear-search').classList.remove('hidden');
+            else document.getElementById('clear-search').classList.add('hidden');
+
+            renderFilters();
+            renderStories();
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function renderFilters() {
+            const wrapper = document.getElementById('filter-wrapper');
+            const modeContainer = document.getElementById('mode-button-container');
+            const feedContainer = document.getElementById('filter-container');
+            
+            if (state.loading || state.analyzing) {
+                wrapper.classList.add('opacity-0', 'invisible');
+                return;
+            }
+            wrapper.classList.remove('opacity-0', 'invisible');
+
+            // MODE TOGGLES — in their own non-scrolling container
+            const modes = [
+                { id: 'all', icon: 'layers', activeClass: 'bg-orange-500 text-black border-orange-500 shadow-[0_0_10px_rgba(249,115,22,0.3)]', inactiveClass: 'text-gray-500 hover:text-orange-500 border-gray-800 bg-black/40 hover:bg-orange-900/10', title: 'All Feeds' },
+                { id: 'news', icon: 'file-text', activeClass: 'bg-[#FFE81F] text-black border-[#FFE81F] shadow-[0_0_10px_rgba(255,232,31,0.3)]', inactiveClass: 'text-gray-500 hover:text-[#FFE81F] border-gray-800 bg-black/40 hover:bg-yellow-900/10', title: 'Transmissions Only' },
+                { id: 'podcasts', icon: 'headphones', activeClass: 'bg-pink-600 text-white border-pink-400 shadow-[0_0_10px_rgba(236,72,153,0.3)]', inactiveClass: 'text-gray-500 hover:text-pink-500 border-gray-800 bg-black/40 hover:bg-pink-900/10', title: 'Podcasts Only', requiresPodcasts: true },
+                { id: 'products', icon: 'shopping-bag', activeClass: 'bg-blue-500 text-white border-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.3)]', inactiveClass: 'text-gray-500 hover:text-blue-500 border-gray-800 bg-black/40 hover:bg-blue-900/10', title: 'Imperial Supply' }
+            ];
+
+            let modeHtml = '';
+            modes.forEach(mode => {
+                const isActive = state.podcastViewMode === mode.id;
+                const isDisabled = (mode.requiresPodcasts && !state.podcastsLoaded) || (mode.requiresProducts && state.affiliateProducts.length === 0);
+                let btnClass = isActive ? mode.activeClass : mode.inactiveClass;
+                if (isDisabled) btnClass = 'text-gray-800 border-gray-900 bg-black/20 cursor-not-allowed';
+                modeHtml += `<button onclick="setViewMode('${mode.id}')" class="w-8 h-[30px] flex items-center justify-center border rounded-sm transition-all duration-200 ${btnClass}" title="${isDisabled ? 'Initializing protocols...' : mode.title}" ${isDisabled ? 'disabled' : ''}><i data-lucide="${mode.icon}" class="w-4 h-4 ${isDisabled ? 'animate-pulse' : ''}"></i></button>`;
+            });
+            modeContainer.innerHTML = modeHtml;
+
+            // FEED FILTER BUTTONS — into the scrollable container
+            // No source filters in products-only view
+            if (state.podcastViewMode === 'products') {
+                feedContainer.innerHTML = '';
+            } else {
+            const visibleFeeds = new Set();
+            const modeStories = state.podcastViewMode === 'news' 
+                ? state.stories.filter(s => !s.isPodcast)
+                : state.podcastViewMode === 'podcasts' 
+                    ? state.stories.filter(s => s.isPodcast)
+                    : state.stories;
+            modeStories.forEach(s => s.sources.forEach(src => visibleFeeds.add(src.name)));
+            // Also include active news feeds that returned results
+            if (state.podcastViewMode === 'news' || state.podcastViewMode === 'all') {
+                state.shuffledFeedList.forEach(f => { if (state.activeFeeds.has(f)) visibleFeeds.add(f); });
+            }
+
+            let feedHtml = '';
+            const feedsToShow = state.selectedFeed !== 'all' 
+                ? [state.selectedFeed] 
+                : Array.from(visibleFeeds).sort(() => Math.random() - 0.5);
+            feedsToShow.forEach(feedName => {
+                const isActive = state.selectedFeed === feedName;
+                const btnClass = isActive
+                    ? 'bg-yellow-900/30 text-[#FFE81F] border-[#FFE81F]/50 shadow-[0_0_5px_rgba(255,232,31,0.2)]'
+                    : 'bg-black/60 text-gray-400 border-gray-700 hover:border-gray-500 hover:text-white';
+                feedHtml += `<button onclick="setFeed('${feedName.replace(/'/g, "\\'")}')" class="h-[30px] px-3 border rounded-sm text-xs uppercase tracking-wider transition-all whitespace-nowrap ${btnClass}">${feedName}</button>`;
+            });
+            feedContainer.innerHTML = feedHtml;
+            } // end products-mode else
+
+            // Re-init icons after rebuilding innerHTML
+            if (window.lucide) window.lucide.createIcons();
+        }
+        function renderStories() {
+            const listContainer = document.getElementById('story-list');
+            const loadingState = document.getElementById('loading-state');
+            const emptyState = document.getElementById('empty-state');
+            const emptyMessage = document.getElementById('empty-message');
+
+            // --- Products-only view ---
+            if (state.podcastViewMode === 'products') {
+                loadingState.classList.add('hidden');
+                if (state.affiliateProducts.length === 0) {
+                    listContainer.innerHTML = '';
+                    emptyState.classList.remove('hidden');
+                    emptyMessage.innerText = "Imperial Supply depot is loading...";
+                    return;
+                }
+                emptyState.classList.add('hidden');
+                let prodHtml = '';
+                const products = [...state.affiliateProducts].sort(() => Math.random() - 0.5);
+                products.forEach(product => {
+                    prodHtml += `
+                    <a href="${product.url}" target="_blank" rel="noopener noreferrer" class="group block sw-bg-translucent border border-blue-700/40 hover:border-blue-500/70 rounded-sm p-5 transition-all duration-300 relative overflow-hidden hover:shadow-[0_0_15px_rgba(59,130,246,0.15)]">
+                        <div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-500"></div>
+                        <div class="pl-4">
+                            <div class="flex items-center justify-between gap-4">
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <span class="flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold text-blue-400/80 border border-blue-700/40 bg-blue-900/20 px-2 py-0.5 rounded-sm"><i data-lucide="shopping-bag" class="w-3 h-3"></i> Imperial Supply</span>
+                                        <span class="text-[10px] uppercase tracking-wider text-gray-600">${product.category}</span>
+                                    </div>
+                                    <h2 class="text-base md:text-lg font-bold text-blue-200 mb-1 leading-tight group-hover:text-blue-100 transition-all">${product.title}</h2>
+                                    <p class="text-xs text-gray-500 group-hover:text-gray-400 transition-colors mt-1">Browse the latest on Amazon →</p>
+                                    <p class="text-[9px] text-gray-600 mt-1">As an Amazon Associate I earn from qualifying purchases.</p>
+                                </div>
+                                <div class="text-3xl shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">${product.emoji}</div>
+                            </div>
+                        </div>
+                    </a>`;
+                });
+                listContainer.innerHTML = prodHtml;
+                if (window.lucide) window.lucide.createIcons();
+                return;
+            }
+
+            let displayStories = [];
+            if (state.podcastViewMode === 'news') displayStories = state.stories.filter(s => !s.isPodcast);
+            else if (state.podcastViewMode === 'all') displayStories = [...state.stories];
+            else if (state.podcastViewMode === 'podcasts') displayStories = state.stories.filter(s => s.isPodcast);
+            
+            displayStories.sort((a, b) => parseDate(b.pubDate) - parseDate(a.pubDate));
+
+            const filteredStories = displayStories.filter(story => {
+                if (state.searchQuery.trim()) {
+                    const q = state.searchQuery.toLowerCase();
+                    const searchable = [
+                        story.title,
+                        story.summary,
+                        ...story.sources.map(s => s.name)
+                    ].join(' ').toLowerCase();
+                    if (!searchable.includes(q)) return false;
+                }
+                if (state.selectedFeed !== 'all') {
+                    if (!story.sources.some(s => s.name === state.selectedFeed)) return false;
+                }
+                return true;
+            });
+
+            if (state.loading && state.stories.length === 0) {
+                loadingState.classList.remove('hidden');
+                listContainer.innerHTML = '';
+                emptyState.classList.add('hidden');
+                return;
+            }
+            loadingState.classList.add('hidden');
+
+            if (filteredStories.length === 0) {
+                listContainer.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyMessage.innerText = state.searchQuery 
+                    ? `No transmissions found for "${state.searchQuery}".` 
+                    : "No activity detected in this sector.";
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            let html = '';
+            let affiliateIndex = 0;
+            filteredStories.forEach((story, idx) => {
+                // Insert affiliate product card every N stories
+                if (state.affiliateProducts.length > 0 && idx > 0 && idx % AFFILIATE_INSERT_EVERY === 0) {
+                    const product = state.affiliateProducts[affiliateIndex % state.affiliateProducts.length];
+                    affiliateIndex++;
+                    html += `
+                    <a href="${product.url}" target="_blank" rel="noopener noreferrer" class="group block sw-bg-translucent border border-blue-700/40 hover:border-blue-500/70 rounded-sm p-5 transition-all duration-300 relative overflow-hidden hover:shadow-[0_0_15px_rgba(59,130,246,0.15)]">
+                        <div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-500"></div>
+                        <div class="pl-4">
+                            <div class="flex items-center justify-between gap-4">
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <span class="flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold text-blue-400/80 border border-blue-700/40 bg-blue-900/20 px-2 py-0.5 rounded-sm"><i data-lucide="shopping-bag" class="w-3 h-3"></i> Imperial Supply</span>
+                                        <span class="text-[10px] uppercase tracking-wider text-gray-600">${product.category}</span>
+                                    </div>
+                                    <h2 class="text-base md:text-lg font-bold text-blue-200 mb-1 leading-tight group-hover:text-blue-100 transition-all">${product.title}</h2>
+                                    <p class="text-xs text-gray-500 group-hover:text-gray-400 transition-colors mt-1">Browse the latest on Amazon →</p>
+                                    <p class="text-[9px] text-gray-600 mt-1">As an Amazon Associate I earn from qualifying purchases.</p>
+                                </div>
+                                <div class="text-3xl shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">${product.emoji}</div>
+                            </div>
+                        </div>
+                    </a>`;
+                }
+
+                // Border Logic: Pink if Podcast OR has Audio
+                let barColor = (story.isPodcast || story.audioUrl) ? 'bg-pink-500' : 'bg-gray-400';
+                
+                let sourceBadge = '';
+                if (story.sources.length > 0) {
+                    const src = story.sources[0];
+                    sourceBadge = `<a href="${src.url}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold border border-gray-700 bg-gray-900/50 hover:text-white hover:border-[#FFE81F] px-2 py-0.5 rounded-sm transition-all text-gray-300"><i data-lucide="globe" class="w-3 h-3"></i> ${src.name}</a>`;
+                }
+
+                let playButton = '';
+                if (story.audioUrl) {
+                    playButton = `<div id="audio-container-${story.id}" class="mt-2"><button onclick="playAudio('${story.id}', '${story.audioUrl}')" class="flex items-center gap-2 px-3 py-1.5 bg-black/80 hover:bg-gray-800 text-white border border-pink-500/50 rounded-sm text-xs uppercase tracking-wider transition-all hover:border-pink-400 hover:text-pink-300 hover:shadow-[0_0_10px_rgba(236,72,153,0.3)]"><i data-lucide="play-circle" class="w-4 h-4 text-pink-500"></i> Play Transmission</button></div>`;
+                }
+
+                let headlineColor = (story.isPodcast || story.audioUrl) ? 'text-pink-400 group-hover:text-pink-300' : 'text-[#FFE81F] group-hover:brightness-125';
+
+                html += `
+                <div class="group sw-bg-translucent border sw-border hover:border-[#FFE81F]/50 rounded-sm p-5 transition-all duration-300 relative overflow-hidden">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 ${barColor}"></div>
+                    <div class="pl-4">
+                        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-3 mb-2 flex-wrap">
+                                    <span class="flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold text-gray-400 border border-gray-500/30 bg-gray-900/20 px-2 py-0.5 rounded-sm"><i data-lucide="clock" class="w-3 h-3"></i> ${getRelativeTime(story.pubDate)}</span>
+                                    ${sourceBadge}
+                                </div>
+                                <h2 class="text-lg md:text-xl font-bold ${headlineColor} mb-2 leading-tight transition-all">
+                                    <a href="${story.link}" target="_blank" rel="noopener noreferrer">${story.title}</a>
+                                </h2>
+                                <p class="text-sm text-gray-400 mb-4 line-clamp-2 leading-relaxed">${story.summary}</p>
+                                ${playButton}
+                            </div>
+                            ${story.thumbnail ? `<div class="hidden md:block w-32 h-24 shrink-0 rounded-sm overflow-hidden border border-gray-700 bg-black"><img src="${story.thumbnail}" alt="thumbnail" class="w-full h-full object-cover opacity-70 group-hover:opacity-100 transition-opacity" onerror="this.style.display='none'"></div>` : ''}
+                        </div>
+                    </div>
+                </div>`;
+            });
+            listContainer.innerHTML = html;
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        window.toggleMode = toggleMode;
+        window.setViewMode = (mode) => {
+             if (mode === 'podcasts' && !state.podcastsLoaded) return;
+             updateState({ podcastViewMode: mode, selectedFeed: 'all' });
+             renderFilters();
+             renderStories();
+        };
+        window.setFeed = (f) => { updateState({ selectedFeed: state.selectedFeed === f ? 'all' : f }); };
+        window.toggleHelp = toggleHelp;
+        window.playAudio = playAudio;
+
+        function initApp() {
+            initHyperspace();
+            fetchAllFeeds(); // Single unified fetch — news & podcasts interleaved
+            loadAffiliateProducts(); // Amazon affiliate products (instant, no API)
+            
+            document.getElementById('search-input')?.addEventListener('input', (e) => updateState({ searchQuery: e.target.value }));
+            document.getElementById('clear-search')?.addEventListener('click', () => { 
+                document.getElementById('search-input').value = ''; 
+                updateState({ searchQuery: '' }); 
+            });
+            const sc = document.getElementById('scroll-mask-container');
+            sc?.addEventListener('scroll', () => sc.classList.toggle('is-scrolled', sc.scrollLeft > 20));
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('help-modal')?.classList.add('hidden'); });
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
